@@ -1,0 +1,66 @@
+name: Textbook CI & Quality Gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Set up Quarto and TinyTeX
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          tinytex: true
+
+      - name: Check chapter metadata, alt text, and static fallbacks
+        run: python scripts/check_chapters.py
+
+      - name: Verify BibTeX DOIs via Crossref and check unsourced claims
+        run: python scripts/check_bib.py
+
+      - name: Spell check
+        run: codespell --ignore-words=.codespell-ignore --skip=".git,_book,_extensions,.quarto,*.pdf,*.png,*.svg,.venv"
+
+      - name: Render HTML and PDF (execute all code)
+        run: quarto render
+
+      - name: Check hyperlinks with lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --exclude-mail
+            --exclude "^https?://(127\.0\.0\.1|localhost)"
+            --accept 200..=299,403,429
+            _book README.md CONTRIBUTING.md docs/AUTHORING.md
+
+      - name: Accessibility check (axe-core via @axe-core/cli)
+        run: |
+          python3 -m http.server 8765 --directory _book >/dev/null 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 20); do
+            if curl -sSf http://127.0.0.1:8765/index.html >/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          mapfile -t URLS < <(find _book -name "*.html" ! -path "_book/site_libs/*" | sort | sed 's|^_book/|http://127.0.0.1:8765/|')
+          npx --yes @axe-core/cli "${URLS[@]}" --exit --chromedriver-path "" --chrome-options "no-sandbox,headless=new"
