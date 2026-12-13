@@ -1,0 +1,34 @@
+# Quarto outputs and caches (never commit frozen/cached execution)
+_book/
+_site/
+_freeze/
+.quarto/
+*.quarto_ipynb
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Editor / OS
+node_modules/
+.DS_Store
+Thumbs.db
