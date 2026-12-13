@@ -1,0 +1,27 @@
+name: Content Request
+description: Propose a new chapter, worked example, exercise, or interactive widget
+title: "[Content]: "
+labels: ["content-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggest new pedagogical content aligned with a senior undergraduate curriculum.
+  - type: input
+    id: topic
+    attributes:
+      label: Proposed Topic or Chapter
+      placeholder: "e.g., Chapter 2: Hamiltonian Dynamics and Poisson Brackets"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Learning Objectives & Outline
+      description: What theorems, derivations, computational examples, and exercises should be covered?
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Authoritative Sources (with DOIs if available)
+      description: List textbooks or papers that anchor the derivations.

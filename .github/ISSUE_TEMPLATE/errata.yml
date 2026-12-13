@@ -1,0 +1,42 @@
+name: Errata Report
+description: Report a mathematical, typographical, code, unit, or citation error in the textbook
+title: "[Errata]: "
+labels: ["errata"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve this textbook! Please describe the error below so we can verify and fix it.
+  - type: input
+    id: location
+    attributes:
+      label: Chapter / Section / Equation or Figure
+      description: Where in the book did you find the issue?
+      placeholder: "e.g., Chapter 1, Example 1.1, Eq. (1.3)"
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Error Category
+      options:
+        - Mathematical derivation / sign error
+        - Units / numerical computation
+        - Code / interactive exercise bug
+        - Missing or broken citation
+        - Accessibility / alt text
+        - Typo / formatting
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description of the Error
+      description: What currently appears, and what should it say instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Edition / Commit / URL (optional)
+      placeholder: "e.g., v0.1.0 or https://igor-kan.github.io/..."
