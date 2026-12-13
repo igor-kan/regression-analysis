@@ -1,0 +1,13 @@
+{
+  "title": "Regression Analysis: An Open-Source Textbook for Senior Undergraduate Students",
+  "upload_type": "publication",
+  "publication_type": "book",
+  "description": "Open-source Quarto textbook on Regression Analysis for senior undergraduate statistics and data science students, featuring verified symbolic/numeric Python derivations, interactive browser exercises, and PDF editions.",
+  "creators": [
+    {
+      "name": "Kan, Igor"
+    }
+  ],
+  "license": "CC-BY-SA-4.0",
+  "keywords": ["regression analysis", "statistics", "linear models", "textbook", "quarto"]
+}

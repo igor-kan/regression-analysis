@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "Regression Analysis"
+message: "If you use this textbook, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Kan
+    given-names: Igor
+repository-code: "https://github.com/igor-kan/regression-analysis"
+url: "https://igor-kan.github.io/regression-analysis/"
+license: MIT
+license-url: "https://github.com/igor-kan/regression-analysis/blob/main/LICENSE-CONTENT"
+keywords:
+  - "regression analysis"
+  - "statistics"
+  - "linear models"
+  - "textbook"
+  - "quarto"
+version: 0.1.0
+date-released: "2026-12-13"
