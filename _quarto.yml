@@ -1,0 +1,39 @@
+project:
+  type: book
+
+execute:
+  freeze: false
+
+book:
+  title: "Regression Analysis"
+  subtitle: "An Open-Source Textbook for Senior Undergraduate Statistics and Data Science Students"
+  author: "Igor Kan"
+  date: "2026-12-13"
+  site-url: "https://igor-kan.github.io/regression-analysis/"
+  repo-url: "https://github.com/igor-kan/regression-analysis"
+  repo-actions: [edit, issue]
+  page-footer: "© 2026 Igor Kan · Text: CC BY-SA 4.0 · Code: MIT"
+  chapters:
+    - index.qmd
+    - chapters/01-linear-model-diagnostics.qmd
+    - errata.qmd
+    - references.qmd
+
+bibliography: references.bib
+
+format:
+  live-html:
+    theme:
+      light: cosmo
+      dark: darkly
+    css: styles.css
+    include-after-body: a11y.html
+    highlight-style: a11y
+    html-math-method: katex
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    code-tools: true
+  pdf:
+    documentclass: scrreprt
+    papersize: letter

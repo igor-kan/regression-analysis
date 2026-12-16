@@ -1,0 +1,114 @@
+/* Notion.so-inspired minimalist aesthetic (Light & Dark) + WCAG 2.0 AA contrast */
+:root {
+  --notion-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+:root, body.quarto-light, [data-bs-theme="light"] {
+  --notion-bg: #ffffff;
+  --notion-text: #2f2e29;
+  --notion-text-muted: #4a4945;
+  --notion-surface: #f7f6f3;
+  --notion-border: #e2e0da;
+  --notion-link: #0b5c82;
+  --notion-link-hover: #084461;
+}
+
+body.quarto-dark, [data-bs-theme="dark"] {
+  --notion-bg: #191919;
+  --notion-text: #e0e0e0;
+  --notion-text-muted: #b0b0b0;
+  --notion-surface: #202020;
+  --notion-border: #2e2e2e;
+  --notion-link: #6cb6e6;
+  --notion-link-hover: #90caf9;
+}
+
+body {
+  font-family: var(--notion-font);
+  background-color: var(--notion-bg);
+  color: var(--notion-text);
+  line-height: 1.65;
+}
+
+/* Distinguishable inline links in body text (WCAG link-in-text-block) */
+main p a, main li a, .callout-body a, a[role='doc-biblioref'] {
+  color: var(--notion-link);
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
+}
+
+main p a:hover, main li a:hover, .callout-body a:hover {
+  color: var(--notion-link-hover);
+}
+
+.header-section-number,
+.quarto-float-caption,
+figcaption,
+.figure-caption,
+.toc-actions {
+  color: var(--notion-text-muted) !important;
+}
+
+.theorem, .proof, .example, .exercise {
+  background-color: var(--notion-surface);
+  border-left: 3px solid var(--notion-border);
+  padding: 0.9rem 1.1rem;
+  margin: 1.1rem 0;
+  border-radius: 4px;
+}
+
+/* High-contrast code blocks and quarto-live CodeMirror tokens */
+.quarto-light div.sourceCode,
+.quarto-light .card.exercise-editor .cm-editor,
+.quarto-light .card.exercise-editor .cm-content {
+  background-color: #ffffff !important;
+  color: #1f2937 !important;
+}
+
+.quarto-light .card.exercise-editor .cm-activeLine {
+  background-color: #f3f4f6 !important;
+}
+
+.quarto-light .card.exercise-editor .cm-editor .tok-keyword,
+.quarto-light .card.exercise-editor .cm-editor .tok-operatorKeyword { color: #7c1d6f !important; }
+.quarto-light .card.exercise-editor .cm-editor .tok-string,
+.quarto-light .card.exercise-editor .cm-editor .tok-string2 { color: #046c4e !important; }
+.quarto-light .card.exercise-editor .cm-editor .tok-number { color: #9a3412 !important; }
+.quarto-light .card.exercise-editor .cm-editor .tok-comment { color: #4b5563 !important; }
+.quarto-light .card.exercise-editor .cm-editor .tok-variableName,
+.quarto-light .card.exercise-editor .cm-editor .tok-propertyName,
+.quarto-light .card.exercise-editor .cm-editor .tok-function { color: #1d4ed8 !important; }
+
+/* Ensure quarto-live interactive buttons pass WCAG 2.0 AA contrast in all states */
+.card.exercise-editor .card-header a.btn.btn-exercise-editor,
+.card.exercise-editor .card-header a.btn.btn-exercise-editor.disabled {
+  color: #111827 !important;
+  background-color: #ffffff !important;
+  border-color: #374151 !important;
+  opacity: 1 !important;
+}
+
+.card.exercise-editor .card-header a.btn.btn-exercise-editor .btn-label-exercise-editor {
+  color: #111827 !important;
+}
+
+.quarto-dark .card.exercise-editor .card-header a.btn.btn-exercise-editor,
+.quarto-dark .card.exercise-editor .card-header a.btn.btn-exercise-editor.disabled {
+  color: #f9fafb !important;
+  background-color: #1f2937 !important;
+  border-color: #9ca3af !important;
+  opacity: 1 !important;
+}
+
+.quarto-dark .card.exercise-editor .card-header a.btn.btn-exercise-editor .btn-label-exercise-editor {
+  color: #f9fafb !important;
+}
+
+.quarto-light .card.exercise-editor .cm-gutters {
+  background-color: #f3f4f6 !important;
+  color: #1f2937 !important;
+}
+.quarto-light .card.exercise-editor .cm-foldGutter span {
+  color: #1f2937 !important;
+  background-color: #f3f4f6 !important;
+}

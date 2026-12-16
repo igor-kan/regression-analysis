@@ -1,0 +1,34 @@
+<script>
+(function () {
+  function patchAccessibility() {
+    document.querySelectorAll('.cm-content[role="textbox"]:not([aria-label])').forEach(function (el, idx) {
+      el.setAttribute('aria-label', 'Interactive Python code editor ' + (idx + 1));
+    });
+    document.querySelectorAll('label.aa-Label[aria-label]').forEach(function (el) {
+      el.removeAttribute('aria-label');
+    });
+    document.querySelectorAll('.callout-header[data-bs-toggle="collapse"]').forEach(function (el) {
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      if (el.hasAttribute('aria-label')) {
+        el.removeAttribute('aria-label');
+      }
+    });
+    document.querySelectorAll('.quarto-secondary-nav:not([aria-label])').forEach(function (el) {
+      el.setAttribute('aria-label', 'Page navigation');
+    });
+    document.querySelectorAll('nav#TOC:not([aria-label])').forEach(function (el) {
+      el.setAttribute('aria-label', 'Table of contents');
+    });
+    document.querySelectorAll('a.pagination-link[aria-label]').forEach(function (el) {
+      el.removeAttribute('aria-label');
+    });
+    document.querySelectorAll('div.sourceCode, pre, .cm-scroller').forEach(function (el) {
+      el.setAttribute('tabindex', '0');
+    });
+  }
+  document.addEventListener('DOMContentLoaded', patchAccessibility);
+  var observer = new MutationObserver(patchAccessibility);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>

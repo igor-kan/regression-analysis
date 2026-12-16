@@ -1,0 +1,240 @@
+---
+engine: jupyter
+status: draft
+---
+
+# Ordinary Least Squares, Projection Geometry, and Influence Diagnostics
+
+In the classical linear model $y = X\beta + \varepsilon$ with full-column-rank
+design matrix $X \in \mathbb{R}^{n \times p}$, least-squares estimation projects
+$y$ orthogonally onto the column space $\mathcal{C}(X)$ [@roback2021]. When
+assessing model fit, leverage and Cook's distance quantify how individual
+observations shape parameter estimates [@cook1977].
+
+## Projection Geometry and the Gauss--Markov Theorem
+
+Let $H = X(X^\top X)^{-1} X^\top$ be the hat matrix, so $\hat{y} = Hy$ and
+the residual vector is $e = (I - H)y$.
+
+::: {#thm-gauss-markov}
+## Hat-Matrix Projection and Best Linear Unbiased Estimation
+Assume $\mathbb{E}[\varepsilon] = 0$ and $\operatorname{Cov}(\varepsilon) = \sigma^2 I_n$.
+Then:
+1. $H$ is symmetric ($H^\top = H$), idempotent ($H^2 = H$), and satisfies $\operatorname{tr}(H) = p$.
+2. Among all linear unbiased estimators $\tilde{\beta} = C y$ of $\beta$, the
+   ordinary least squares estimator $\hat{\beta} = (X^\top X)^{-1} X^\top y$
+   achieves the minimum covariance matrix in the Loewner order:
+   $$
+   \operatorname{Cov}(\tilde{\beta}) - \operatorname{Cov}(\hat{\beta}) \succeq 0.
+   $$ {#eq-gauss-markov}
+:::
+
+::: {.proof}
+Symmetry follows from $(X(X^\top X)^{-1}X^\top)^\top = X(X^\top X)^{-1}X^\top$,
+and $H^2 = X(X^\top X)^{-1}(X^\top X)(X^\top X)^{-1}X^\top = H$. Using cyclic
+trace invariance, $\operatorname{tr}(H) = \operatorname{tr}((X^\top X)^{-1} X^\top X) = \operatorname{tr}(I_p) = p$.
+For any linear unbiased estimator $\tilde{\beta} = Cy$, unbiasedness requires
+$CX = I_p$. Writing $C = (X^\top X)^{-1} X^\top + D$ gives $DX = 0$, so
+$$
+\operatorname{Cov}(\tilde{\beta}) = \sigma^2 C C^\top = \sigma^2 (X^\top X)^{-1} + \sigma^2 D D^\top = \operatorname{Cov}(\hat{\beta}) + \sigma^2 D D^\top,
+$$
+where $D D^\top$ is positive semidefinite.
+:::
+
+## Worked Example: Leverage, Leave-One-Out Identity, and Cook's Distance
+
+::: {#exm-cooks-distance}
+## Exact Leave-One-Out Influence Verification
+Consider a calibration experiment measuring terminal displacement $y_i$ (in
+meters) against squared elapsed time $x_i$ (in $\mathrm{s}^2$) across $n=10$
+trials, where trial 10 carries high leverage and an anomalous residual. Using
+`statsmodels`, `sympy`, and `pint`:
+
+1. Verify symbolically with `sympy` the Sherman--Morrison leave-one-out
+   residual identity $e_{(i)} = e_i / (1 - h_{ii})$ on a 2-parameter model.
+2. Compute OLS coefficients, hat diagonal $h_{ii}$, and Cook's distance
+   $D_i = \frac{e_i^2}{p s^2} \frac{h_{ii}}{(1 - h_{ii})^2}$ [@cook1977].
+3. Assert agreement between `statsmodels` Cook's distance and direct
+   leave-one-out refits $\|\hat{\beta} - \hat{\beta}_{(i)}\|$, and check
+   slope units with `pint`.
+
+```{python}
+#| label: fig-regression-diagnostics
+#| fig-cap: 'Scatter of displacement versus $t^2$ (left) and standardized residuals versus leverage $h_{ii}$ with Cook''s distance contours (right).'
+#| fig-alt: "Two-panel diagnostic figure. The left panel shows 10 data points with a linear OLS fit pulled upward by a high-leverage tenth point at x=14. The right panel plots standardized residuals against leverage h_ii, highlighting observation 10 well beyond the Cook's distance D=0.5 contour."
+
+import numpy as np
+import matplotlib.pyplot as plt
+import pint
+import statsmodels.api as sm
+import sympy as sp
+
+# 1. Symbolic Sherman-Morrison verification for rank-1 downdate
+a, b, c = sp.symbols("a b c", positive=True)
+XTX = sp.Matrix([[a, 0], [0, b]])
+x_i = sp.Matrix([1, c])
+h_ii = (x_i.T * XTX.inv() * x_i)[0, 0]
+downdate_inv = (XTX - x_i * x_i.T).inv()
+sm_formula = XTX.inv() + (XTX.inv() * x_i * x_i.T * XTX.inv()) / (1 - h_ii)
+assert sp.simplify(downdate_inv - sm_formula) == sp.zeros(2, 2)
+
+# 2. Pint dimensional verification of slope units
+ureg = pint.UnitRegistry()
+x_vals = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 14.0])
+y_vals = np.array([4.95, 9.75, 14.80, 19.65, 24.40, 29.55, 34.30, 39.20, 44.15, 58.00])
+
+X_unit = x_vals * ureg.second**2
+Y_unit = y_vals * ureg.meter
+slope_unit = (Y_unit[0] / X_unit[0]).units
+assert slope_unit == (ureg.meter / ureg.second**2)
+
+# 3. Fit OLS and verify Cook's distance numerically
+X = sm.add_constant(x_vals)
+model = sm.OLS(y_vals, X).fit()
+infl = model.get_influence()
+h = infl.hat_matrix_diag
+cooks_sm, _ = infl.cooks_distance
+
+n, p = X.shape
+s2 = model.mse_resid
+e = model.resid
+cooks_manual = np.zeros(n)
+for i in range(n):
+    mask = np.arange(n) != i
+    beta_loo = sm.OLS(y_vals[mask], X[mask]).fit().params
+    diff = model.params - beta_loo
+    cooks_manual[i] = float(diff @ (X.T @ X) @ diff) / (p * s2)
+
+assert abs(np.sum(h) - p) < 1e-12, "Trace of hat matrix must equal p"
+assert np.allclose(cooks_sm, cooks_manual, rtol=1e-10)
+assert np.argmax(cooks_sm) == 9 and cooks_sm[9] > 1.0
+
+print(f"Estimated slope = {model.params[1]:.4f} {slope_unit}")
+print(f"tr(H)           = {np.sum(h):.6f} (p = {p})")
+print(f"Max Cook's D    = {cooks_sm[9]:.4f} at observation 10 (h_10 = {h[9]:.4f})")
+
+# 4. Plot diagnostic figure
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.8))
+ax1.scatter(x_vals[:-1], y_vals[:-1], label="Observations 1-9")
+ax1.scatter(x_vals[-1:], y_vals[-1:], color="crimson", label="Influential obs 10")
+x_grid = np.linspace(0, 15, 100)
+ax1.plot(x_grid, model.params[0] + model.params[1] * x_grid, "k-", label="OLS fit")
+ax1.set_xlabel(r"$t^2$ ($\mathrm{s}^2$)")
+ax1.set_ylabel("Displacement $y$ (m)")
+ax1.set_title("Calibration Fit with Influential Point")
+ax1.legend(frameon=False)
+ax1.grid(alpha=0.25)
+
+std_resid = infl.resid_studentized_internal
+ax2.scatter(h[:-1], std_resid[:-1], label="Observations 1-9")
+ax2.scatter(h[-1:], std_resid[-1:], color="crimson", label="Obs 10")
+h_grid = np.linspace(0.05, max(h) * 1.05, 200)
+for d_level in (0.5, 1.0):
+    bound = np.sqrt(d_level * p * (1.0 - h_grid) / h_grid)
+    ax2.plot(h_grid, bound, "r--", alpha=0.6, linewidth=1, label=f"Cook's D={d_level}" if d_level == 0.5 else None)
+    ax2.plot(h_grid, -bound, "r--", alpha=0.6, linewidth=1)
+ax2.set_xlabel("Leverage $h_{ii}$")
+ax2.set_ylabel("Standardized Residual")
+ax2.set_title("Residuals vs. Leverage")
+ax2.grid(alpha=0.25)
+plt.tight_layout()
+plt.show()
+```
+:::
+
+## Exercise: Trace of the Hat Matrix and Ridge Shrinkage
+
+::: {#exr-hat-trace}
+## Effective Degrees of Freedom in Ridge Regression
+For ridge regression $\hat{\beta}_\lambda = (X^\top X + \lambda I_p)^{-1} X^\top y$
+with $\lambda \ge 0$:
+
+1. Show that the ridge smoother matrix $H_\lambda = X(X^\top X + \lambda I_p)^{-1}X^\top$
+   has trace $\operatorname{df}(\lambda) = \sum_{j=1}^p \frac{\sigma_j^2}{\sigma_j^2 + \lambda}$,
+   where $\sigma_j$ are the singular values of $X$.
+2. Verify what happens to $\operatorname{df}(\lambda)$ as $\lambda \to 0$ and $\lambda \to \infty$.
+
+::: {.callout-note collapse="true" title="Hint"}
+Write the singular value decomposition $X = U \Sigma V^\top$ and use cyclic invariance of the trace.
+:::
+
+::: {.callout-tip collapse="true" title="Solution"}
+With $X = U \Sigma V^\top$ ($U^\top U = I_p$, $V^\top V = V V^\top = I_p$), we have $X^\top X = V \Sigma^2 V^\top$, so
+$$
+H_\lambda = U \Sigma V^\top \bigl(V(\Sigma^2 + \lambda I_p)V^\top\bigr)^{-1} V \Sigma U^\top = U \Sigma (\Sigma^2 + \lambda I_p)^{-1} \Sigma U^\top.
+$$
+By cyclic invariance of the trace and $U^\top U = I_p$,
+$$
+\operatorname{tr}(H_\lambda) = \sum_{j=1}^p \frac{\sigma_j^2}{\sigma_j^2 + \lambda}.
+$$
+At $\lambda = 0$, $\operatorname{df}(0) = p = \operatorname{tr}(H)$; as $\lambda \to \infty$, $\operatorname{df}(\lambda) \to 0$.
+:::
+:::
+
+## Interactive Exploration: Leverage vs. Cook's Distance
+
+Modify the coordinates `(x_outlier, y_outlier)` of the tenth point in the
+browser to observe how leverage $h_{10}$ and Cook's distance $D_{10}$ respond.
+
+::: {.content-visible when-format="html"}
+```{pyodide}
+import numpy as np
+
+def inspect_influence(x_outlier=14.0, y_outlier=58.0):
+    x = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, x_outlier], dtype=float)
+    y = np.array([4.95, 9.75, 14.80, 19.65, 24.40, 29.55, 34.30, 39.20, 44.15, y_outlier], dtype=float)
+    X = np.column_stack([np.ones_like(x), x])
+    XtX_inv = np.linalg.inv(X.T @ X)
+    beta = XtX_inv @ (X.T @ y)
+    H = X @ XtX_inv @ X.T
+    e = y - X @ beta
+    p = 2
+    s2 = np.sum(e**2) / (len(y) - p)
+    h = np.diag(H)
+    cooks = (e**2 / (p * s2)) * (h / (1.0 - h)**2)
+    print(f"Slope = {beta[1]:.4f} | h_10 = {h[-1]:.4f} | Cook's D_10 = {cooks[-1]:.4f}")
+
+inspect_influence(x_outlier=14.0, y_outlier=58.0)
+inspect_influence(x_outlier=14.0, y_outlier=68.8)
+```
+:::
+
+::: {.content-visible when-format="pdf"}
+```{python}
+#| echo: false
+#| label: fig-cooks-surface-pdf
+#| fig-cap: 'Static contour map of Cook''s distance $D_{10}$ as a function of the tenth observation''s leverage position $x_{10}$ and vertical residual deviation $\Delta y_{10}$.'
+#| fig-alt: "Heatmap and contour plot showing Cook's distance D_10 rising sharply when both predictor distance x_10 from the mean and vertical deviation Delta y_10 are large."
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+x_base = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9], dtype=float)
+y_base = np.array([4.95, 9.75, 14.80, 19.65, 24.40, 29.55, 34.30, 39.20, 44.15], dtype=float)
+
+x10_grid = np.linspace(5.0, 16.0, 60)
+dy_grid = np.linspace(-15.0, 15.0, 60)
+D_mat = np.zeros((len(dy_grid), len(x10_grid)))
+
+for ix, xv in enumerate(x10_grid):
+    for iy, dy in enumerate(dy_grid):
+        x = np.append(x_base, xv)
+        y = np.append(y_base, 4.9 * xv + dy)
+        X = np.column_stack([np.ones_like(x), x])
+        XtX_inv = np.linalg.inv(X.T @ X)
+        beta = XtX_inv @ (X.T @ y)
+        e = y - X @ beta
+        h10 = float(X[-1] @ XtX_inv @ X[-1])
+        s2 = np.sum(e**2) / (len(y) - 2)
+        D_mat[iy, ix] = (e[-1]**2 / (2 * s2)) * (h10 / (1.0 - h10)**2)
+
+fig, ax = plt.subplots(figsize=(6.0, 3.4))
+cs = ax.contourf(x10_grid, dy_grid, np.log10(np.maximum(D_mat, 1e-4)), levels=15, cmap="viridis")
+plt.colorbar(cs, ax=ax, label=r"$\log_{10} D_{10}$")
+ax.set_xlabel(r"Outlier predictor $x_{10}$")
+ax.set_ylabel(r"Deviation $\Delta y_{10}$ from baseline trend")
+ax.set_title("Cook's Distance Sensitivity Surface")
+plt.tight_layout()
+plt.show()
+```
+:::

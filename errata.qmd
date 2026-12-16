@@ -1,0 +1,15 @@
+---
+status: draft
+---
+
+# Errata & Corrections {.unnumbered}
+
+We maintain a public record of mathematical, typographical, code, unit, and
+citation corrections for every edition of *Regression Analysis*.
+
+To report a new issue, please submit an
+[Errata Report](https://github.com/igor-kan/regression-analysis/issues/new?template=errata.yml) on GitHub.
+
+| Version | Location | Category | Correction Summary |
+| :--- | :--- | :--- | :--- |
+| `v0.1.0` | Initial release | — | No errata reported yet. |

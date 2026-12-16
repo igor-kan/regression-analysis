@@ -1,0 +1,17 @@
+---
+status: draft
+---
+
+# Preface {.unnumbered}
+
+Welcome to *Regression Analysis*, an open-source textbook designed for senior undergraduate
+students. Planned coverage spans projection geometry of ordinary least squares, Gauss--Markov theory, leverage and influence diagnostics, generalized least squares, regularization, and generalized linear models.
+
+Every numerical calculation, unit conversion, and symbolic derivation in this
+book is executed directly during compilation—there are no cached or frozen
+outputs—and browser chapters include interactive Python exercises powered by
+`quarto-live` with static figure fallbacks in the PDF edition.
+
+- **Text & figures license:** CC BY-SA 4.0 (`LICENSE-CONTENT`)
+- **Code & verification scripts license:** MIT (`LICENSE`)
+- **Found an error?** See the [Errata page](errata.qmd) or [open an errata issue](https://github.com/igor-kan/regression-analysis/issues/new?template=errata.yml).
